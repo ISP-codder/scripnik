@@ -1,0 +1,1574 @@
+<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Планировщик личного бюджета</title>
+		<link
+			rel="stylesheet"
+			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+		<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+				font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+			}
+
+			body {
+				background-color: #f5f7fa;
+				color: #333;
+				line-height: 1.6;
+			}
+
+			.container {
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 20px;
+			}
+
+			header {
+				text-align: center;
+				margin-bottom: 30px;
+				padding-bottom: 20px;
+				border-bottom: 1px solid #e0e0e0;
+			}
+
+			h1 {
+				color: #2c3e50;
+				margin-bottom: 10px;
+			}
+
+			.subtitle {
+				color: #7f8c8d;
+				font-size: 1.1rem;
+			}
+
+			.main-content {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 30px;
+			}
+
+			@media (max-width: 900px) {
+				.main-content {
+					grid-template-columns: 1fr;
+				}
+			}
+
+			.calendar-section,
+			.analytics-section {
+				background-color: white;
+				border-radius: 10px;
+				padding: 25px;
+				box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+				height: fit-content;
+			}
+
+			.section-title {
+				display: flex;
+				align-items: center;
+				margin-bottom: 20px;
+				color: #2c3e50;
+			}
+
+			.section-title i {
+				margin-right: 10px;
+				font-size: 1.3rem;
+			}
+
+			.calendar-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 15px;
+			}
+
+			.calendar-header h3 {
+				font-weight: 600;
+			}
+
+			.calendar-nav button {
+				background-color: #3498db;
+				color: white;
+				border: none;
+				border-radius: 5px;
+				padding: 8px 12px;
+				cursor: pointer;
+				transition: background-color 0.3s;
+				margin-left: 5px;
+			}
+
+			.calendar-nav button:hover {
+				background-color: #2980b9;
+			}
+
+			.calendar {
+				display: grid;
+				grid-template-columns: repeat(7, 1fr);
+				gap: 8px;
+				margin-bottom: 20px;
+			}
+
+			.calendar-day-name {
+				text-align: center;
+				font-weight: 600;
+				color: #7f8c8d;
+				padding: 8px 0;
+			}
+
+			.calendar-day {
+				background-color: #f8f9fa;
+				border-radius: 6px;
+				padding: 12px 5px;
+				text-align: center;
+				cursor: pointer;
+				transition: all 0.2s;
+				min-height: 60px;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+				position: relative;
+			}
+
+			.calendar-day:hover {
+				background-color: #e8f4fc;
+				transform: translateY(-2px);
+			}
+
+			.calendar-day.selected {
+				background-color: #3498db;
+				color: white;
+				font-weight: bold;
+			}
+
+			.calendar-day.has-data::after {
+				content: '';
+				position: absolute;
+				bottom: 5px;
+				width: 6px;
+				height: 6px;
+				border-radius: 50%;
+				background-color: #2ecc71;
+			}
+
+			.day-number {
+				font-size: 1.2rem;
+				font-weight: 600;
+			}
+
+			.selected-day-info {
+				background-color: #f8f9fa;
+				border-radius: 8px;
+				padding: 20px;
+				margin-top: 15px;
+			}
+
+			.selected-date {
+				font-weight: 600;
+				margin-bottom: 20px;
+				color: #2c3e50;
+				font-size: 1.1rem;
+				text-align: center;
+			}
+
+			.transaction-form {
+				display: flex;
+				flex-direction: column;
+				gap: 15px;
+			}
+
+			.form-row {
+				display: flex;
+				gap: 10px;
+			}
+
+			.form-group {
+				flex: 1;
+				position: relative;
+			}
+
+			.form-group label {
+				display: block;
+				margin-bottom: 5px;
+				font-size: 0.9rem;
+				color: #555;
+				font-weight: 600;
+			}
+
+			input,
+			select {
+				width: 100%;
+				padding: 12px;
+				border: 1px solid #ddd;
+				border-radius: 5px;
+				font-size: 1rem;
+				transition: border-color 0.3s;
+			}
+
+			input:focus,
+			select:focus {
+				outline: none;
+				border-color: #3498db;
+				box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+			}
+
+			.category-history {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				margin-top: 8px;
+				max-height: 80px;
+				overflow-y: auto;
+				padding: 5px;
+			}
+
+			.category-tag {
+				background-color: #ecf0f1;
+				color: #34495e;
+				border: none;
+				border-radius: 15px;
+				padding: 6px 12px;
+				font-size: 0.85rem;
+				cursor: pointer;
+				transition: all 0.2s;
+			}
+
+			.category-tag:hover {
+				background-color: #3498db;
+				color: white;
+				transform: translateY(-1px);
+			}
+
+			.category-tag.income-tag {
+				background-color: rgba(46, 204, 113, 0.1);
+				color: #27ae60;
+				border: 1px solid rgba(46, 204, 113, 0.3);
+			}
+
+			.category-tag.expense-tag {
+				background-color: rgba(231, 76, 60, 0.1);
+				color: #c0392b;
+				border: 1px solid rgba(231, 76, 60, 0.3);
+			}
+
+			.form-actions {
+				display: flex;
+				gap: 10px;
+				margin-top: 10px;
+			}
+
+			button {
+				padding: 12px 20px;
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+				font-weight: 600;
+				transition: all 0.3s;
+				flex: 1;
+				font-size: 1rem;
+			}
+
+			.btn-add-income {
+				background-color: #2ecc71;
+				color: white;
+			}
+
+			.btn-add-income:hover {
+				background-color: #27ae60;
+				transform: translateY(-2px);
+				box-shadow: 0 4px 8px rgba(46, 204, 113, 0.3);
+			}
+
+			.btn-add-expense {
+				background-color: #e74c3c;
+				color: white;
+			}
+
+			.btn-add-expense:hover {
+				background-color: #c0392b;
+				transform: translateY(-2px);
+				box-shadow: 0 4px 8px rgba(231, 76, 60, 0.3);
+			}
+
+			.analytics-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-bottom: 20px;
+			}
+
+			.chart-container {
+				position: relative;
+				height: 300px;
+				margin-bottom: 25px;
+			}
+
+			.chart-filters {
+				display: flex;
+				justify-content: center;
+				gap: 15px;
+				margin-bottom: 20px;
+			}
+
+			.chart-filter-btn {
+				padding: 10px 20px;
+				background-color: #ecf0f1;
+				color: #34495e;
+				border-radius: 5px;
+				font-weight: 600;
+				border: none;
+				cursor: pointer;
+				transition: all 0.3s;
+			}
+
+			.chart-filter-btn.active {
+				background-color: #3498db;
+				color: white;
+			}
+
+			.chart-filter-btn[data-chart-type='income'].active {
+				background-color: #2ecc71;
+				color: white;
+			}
+
+			.chart-filter-btn[data-chart-type='expense'].active {
+				background-color: #e74c3c;
+				color: white;
+			}
+
+			.chart-filter-btn:hover {
+				transform: translateY(-2px);
+			}
+
+			.financial-summary {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 15px;
+				margin-bottom: 25px;
+			}
+
+			.summary-card {
+				background-color: #f8f9fa;
+				border-radius: 8px;
+				padding: 20px;
+				text-align: center;
+				transition: transform 0.3s;
+			}
+
+			.summary-card:hover {
+				transform: translateY(-3px);
+			}
+
+			.summary-card.income {
+				border-top: 4px solid #2ecc71;
+			}
+
+			.summary-card.expense {
+				border-top: 4px solid #e74c3c;
+			}
+
+			.summary-label {
+				font-size: 0.9rem;
+				color: #7f8c8d;
+				margin-bottom: 8px;
+				text-transform: uppercase;
+				letter-spacing: 0.5px;
+			}
+
+			.summary-value {
+				font-size: 1.8rem;
+				font-weight: 700;
+			}
+
+			.summary-card.income .summary-value {
+				color: #27ae60;
+			}
+
+			.summary-card.expense .summary-value {
+				color: #e74c3c;
+			}
+
+			.transactions-list {
+				max-height: 250px;
+				overflow-y: auto;
+				border-radius: 8px;
+				border: 1px solid #eee;
+			}
+
+			.transactions-header {
+				font-weight: 600;
+				margin-bottom: 10px;
+				color: #2c3e50;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+
+			.transaction-item {
+				display: flex;
+				justify-content: space-between;
+				padding: 12px 15px;
+				border-bottom: 1px solid #eee;
+				align-items: center;
+				transition: background-color 0.2s;
+			}
+
+			.transaction-item:hover {
+				background-color: #f9f9f9;
+			}
+
+			.transaction-item:last-child {
+				border-bottom: none;
+			}
+
+			.transaction-item.income {
+				background-color: rgba(46, 204, 113, 0.05);
+			}
+
+			.transaction-item.expense {
+				background-color: rgba(231, 76, 60, 0.05);
+			}
+
+			.transaction-info {
+				flex: 1;
+			}
+
+			.transaction-category {
+				font-weight: 600;
+				color: #2c3e50;
+			}
+
+			.transaction-description {
+				font-size: 0.9rem;
+				color: #7f8c8d;
+				margin-top: 3px;
+			}
+
+			.transaction-amount {
+				font-weight: 600;
+				font-size: 1.1rem;
+			}
+
+			.transaction-amount.income {
+				color: #27ae60;
+			}
+
+			.transaction-amount.expense {
+				color: #e74c3c;
+			}
+
+			.empty-state {
+				text-align: center;
+				padding: 40px 20px;
+				color: #7f8c8d;
+			}
+
+			.empty-state i {
+				font-size: 3rem;
+				margin-bottom: 15px;
+				color: #bdc3c7;
+			}
+
+			.empty-state p {
+				font-size: 1.1rem;
+			}
+
+			footer {
+				text-align: center;
+				margin-top: 40px;
+				padding-top: 20px;
+				border-top: 1px solid #e0e0e0;
+				color: #7f8c8d;
+				font-size: 0.9rem;
+			}
+
+			.notification {
+				position: fixed;
+				top: 20px;
+				right: 20px;
+				background-color: #2ecc71;
+				color: white;
+				padding: 15px 20px;
+				border-radius: 5px;
+				box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+				z-index: 1000;
+				transform: translateX(150%);
+				transition: transform 0.3s ease;
+				max-width: 300px;
+			}
+
+			.notification.show {
+				transform: translateX(0);
+			}
+
+			.notification.error {
+				background-color: #e74c3c;
+			}
+
+			@media (max-width: 768px) {
+				.form-row {
+					flex-direction: column;
+				}
+
+				.form-actions {
+					flex-direction: column;
+				}
+
+				.financial-summary {
+					grid-template-columns: 1fr;
+				}
+
+				.notification {
+					left: 20px;
+					right: 20px;
+					max-width: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="notification" id="notification"></div>
+
+		<div class="container">
+			<header>
+				<h1></i> Планировщик личного бюджета</h1>
+				
+			</header>
+
+			<div class="main-content">
+				<section class="calendar-section">
+					<div class="section-title">
+						<i class="far fa-calendar-alt"></i>
+						<h2>Календарь бюджета</h2>
+					</div>
+
+					<div class="calendar-header">
+						<h3 id="current-month">Февраль 2023</h3>
+						<div class="calendar-nav">
+							<button id="prev-month">
+								<i class="fas fa-chevron-left"></i>
+							</button>
+							<button id="next-month">
+								<i class="fas fa-chevron-right"></i>
+							</button>
+						</div>
+					</div>
+
+					<div class="calendar" id="calendar">
+						<!-- Динамически генерируемые дни календаря -->
+					</div>
+
+					<div class="selected-day-info">
+						<div class="selected-date" id="selected-date">
+							Выбрана дата: 14 февраля 2023
+						</div>
+
+						<div class="transaction-form">
+							<div class="form-group">
+								<label for="category">Категория</label>
+								<input
+									type="text"
+									id="category"
+									placeholder="Введите или выберите категорию"
+									autocomplete="off" />
+								<div class="category-history" id="category-tags">
+									<!-- История категорий будет загружена здесь -->
+								</div>
+							</div>
+
+							<div class="form-row">
+								<div class="form-group">
+									<label for="amount">Сумма (руб.)</label>
+									<input
+										type="number"
+										id="amount"
+										placeholder="0"
+										min="0"
+										step="10" />
+								</div>
+
+								<div class="form-group">
+									<label for="description">Описание</label>
+									<input
+										type="text"
+										id="description"
+										placeholder="Краткое описание" />
+								</div>
+							</div>
+
+							<div class="form-actions">
+								<button class="btn-add-income" id="add-income">
+									<i class="fas fa-plus-circle"></i> Добавить доход
+								</button>
+								<button class="btn-add-expense" id="add-expense">
+									<i class="fas fa-minus-circle"></i> Добавить расход
+								</button>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<section class="analytics-section">
+					<div class="section-title">
+						<i class="fas fa-chart-pie"></i>
+						<h2>Финансовая аналитика</h2>
+					</div>
+
+					<div class="chart-filters">
+						<button class="chart-filter-btn active" data-chart-type="all">
+							Все операции
+						</button>
+						<button class="chart-filter-btn" data-chart-type="income">
+							Только доходы
+						</button>
+						<button class="chart-filter-btn" data-chart-type="expense">
+							Только расходы
+						</button>
+					</div>
+
+					<div class="chart-container">
+						<canvas id="budgetChart"></canvas>
+					</div>
+
+					<div class="financial-summary">
+						<div class="summary-card income">
+							<div class="summary-label">Общий доход</div>
+							<div class="summary-value" id="total-income">0 руб.</div>
+						</div>
+						<div class="summary-card expense">
+							<div class="summary-label">Общий расход</div>
+							<div class="summary-value" id="total-expense">0 руб.</div>
+						</div>
+					</div>
+
+					<div class="transactions-header">
+						<i class="fas fa-receipt"></i> Последние транзакции
+						<div style="margin-left: auto; display: flex; gap: 5px">
+							<button
+								id="export-data-btn"
+								class="chart-filter-btn"
+								style="padding: 5px 10px; font-size: 0.8rem"
+								title="Экспорт данных">
+								<i class="fas fa-download"></i>
+							</button>
+							<button
+								id="import-data-btn"
+								class="chart-filter-btn"
+								style="padding: 5px 10px; font-size: 0.8rem"
+								title="Импорт данных">
+								<i class="fas fa-upload"></i>
+							</button>
+							<button
+								id="clear-data-btn"
+								class="chart-filter-btn"
+								style="padding: 5px 10px; font-size: 0.8rem"
+								title="Очистить все данные">
+								<i class="fas fa-trash"></i>
+							</button>
+							<button
+								id="fix-transactions-btn"
+								class="chart-filter-btn"
+								style="padding: 5px 10px; font-size: 0.8rem"
+								title="Проверить данные">
+								<i class="fas fa-check-circle"></i>
+							</button>
+						</div>
+					</div>
+					<div class="transactions-list" id="transactions-list">
+						<!-- Динамически генерируемые транзакции -->
+					</div>
+				</section>
+			</div>
+		</div>
+
+		<script>
+			// Инициализация данных
+			let currentDate = new Date()
+			let selectedDate = new Date()
+			let transactions = {}
+			let categoryHistory = {
+				income: [
+					'Зарплата',
+					'Фриланс',
+					'Инвестиции',
+					'Подарок',
+					'Возврат долга'
+				],
+				expense: [
+					'Продукты',
+					'Транспорт',
+					'Кафе',
+					'Развлечения',
+					'Одежда',
+					'Жилье',
+					'Здоровье'
+				]
+			}
+
+			// Глобальная переменная для диаграммы
+			let budgetChart = null
+			let currentChartType = 'all'
+
+			// Функция для отображения уведомлений
+			function showNotification(message, isError = false) {
+				const notification = document.getElementById('notification')
+				notification.textContent = message
+				notification.className = 'notification'
+
+				if (isError) {
+					notification.classList.add('error')
+				}
+
+				notification.classList.add('show')
+
+				setTimeout(() => {
+					notification.classList.remove('show')
+				}, 3000)
+			}
+
+			// Функция для проверки и исправления нелогичных транзакций
+			function validateAndFixTransactions() {
+				const expenseKeywords = [
+					'кондиционер',
+					'продукты',
+					'транспорт',
+					'кафе',
+					'развлечения',
+					'одежда',
+					'жилье',
+					'здоровье',
+					'коммуналка',
+					'интернет',
+					'телефон',
+					'бензин',
+					'такси',
+					'ресторан',
+					'кино',
+					'театр',
+					'покупка',
+					'ремонт',
+					'услуги',
+					'аренда',
+					'кредит',
+					'страховка'
+				]
+
+				const incomeKeywords = [
+					'зарплата',
+					'фриланс',
+					'инвестиции',
+					'подарок',
+					'возврат',
+					'дивиденды',
+					'проценты',
+					'премия',
+					'бонус',
+					'продажа'
+				]
+
+				let fixedCount = 0
+
+				for (const date in transactions) {
+					if (transactions.hasOwnProperty(date)) {
+						const dayTransactions = transactions[date]
+
+						for (const transaction of dayTransactions) {
+							const categoryLower = transaction.category.toLowerCase()
+
+							// Проверяем, если категория явно относится к расходам, но тип указан как доход
+							let isExpenseCategory = false
+							for (const keyword of expenseKeywords) {
+								if (categoryLower.includes(keyword)) {
+									isExpenseCategory = true
+									break
+								}
+							}
+
+							// Проверяем, если категория явно относится к доходам, но тип указан как расход
+							let isIncomeCategory = false
+							for (const keyword of incomeKeywords) {
+								if (categoryLower.includes(keyword)) {
+									isIncomeCategory = true
+									break
+								}
+							}
+
+							// Исправляем нелогичные транзакции
+							if (isExpenseCategory && transaction.type === 'income') {
+								transaction.type = 'expense'
+								fixedCount++
+								console.log(
+									`Исправлена транзакция: "${transaction.category}" изменена с дохода на расход`
+								)
+							} else if (isIncomeCategory && transaction.type === 'expense') {
+								transaction.type = 'income'
+								fixedCount++
+								console.log(
+									`Исправлена транзакция: "${transaction.category}" изменена с расхода на доход`
+								)
+							}
+						}
+					}
+				}
+
+				if (fixedCount > 0) {
+					saveTransactions()
+					console.log(`Исправлено ${fixedCount} нелогичных транзакций`)
+					showNotification(
+						`Исправлено ${fixedCount} нелогичных транзакций`,
+						false
+					)
+				}
+			}
+
+			// Инициализация данных из localStorage или начальных данных
+			function initData() {
+				const savedTransactions = localStorage.getItem('budgetTransactions')
+				const savedCategories = localStorage.getItem('budgetCategories')
+
+				if (savedTransactions) {
+					try {
+						transactions = JSON.parse(savedTransactions)
+						// Проверяем и исправляем нелогичные транзакции
+						validateAndFixTransactions()
+					} catch (e) {
+						console.error('Ошибка загрузки транзакций:', e)
+						transactions = {}
+					}
+				} else {
+					// Создаем пример данных для текущего месяца
+					const today = new Date()
+					const year = today.getFullYear()
+					const month = today.getMonth()
+
+					transactions = {
+						[`${year}-${String(month + 1).padStart(2, '0')}-14`]: [
+							{
+								type: 'expense',
+								category: 'Продукты',
+								amount: 1500,
+								description: 'Супермаркет'
+							},
+							{
+								type: 'expense',
+								category: 'Транспорт',
+								amount: 450,
+								description: 'Такси'
+							},
+							{
+								type: 'income',
+								category: 'Зарплата',
+								amount: 50000,
+								description: 'Основная зарплата'
+							}
+						],
+						[`${year}-${String(month + 1).padStart(2, '0')}-15`]: [
+							{
+								type: 'expense',
+								category: 'Кафе',
+								amount: 800,
+								description: 'Ужин в ресторане'
+							},
+							{
+								type: 'income',
+								category: 'Фриланс',
+								amount: 8000,
+								description: 'Веб-разработка'
+							}
+						]
+					}
+					saveTransactions()
+				}
+
+				if (savedCategories) {
+					try {
+						categoryHistory = JSON.parse(savedCategories)
+					} catch (e) {
+						console.error('Ошибка загрузки категорий:', e)
+						categoryHistory = {
+							income: [
+								'Зарплата',
+								'Фриланс',
+								'Инвестиции',
+								'Подарок',
+								'Возврат долга'
+							],
+							expense: [
+								'Продукты',
+								'Транспорт',
+								'Кафе',
+								'Развлечения',
+								'Одежда',
+								'Жилье',
+								'Здоровье'
+							]
+						}
+					}
+				} else {
+					saveCategories()
+				}
+			}
+
+			// Сохранение транзакций в localStorage
+			function saveTransactions() {
+				try {
+					localStorage.setItem(
+						'budgetTransactions',
+						JSON.stringify(transactions)
+					)
+					console.log('Транзакции сохранены в localStorage')
+				} catch (e) {
+					console.error('Ошибка сохранения транзакций:', e)
+					showNotification('Ошибка сохранения данных', true)
+				}
+			}
+
+			// Сохранение категорий в localStorage
+			function saveCategories() {
+				try {
+					localStorage.setItem(
+						'budgetCategories',
+						JSON.stringify(categoryHistory)
+					)
+					console.log('Категории сохранены в localStorage')
+				} catch (e) {
+					console.error('Ошибка сохранения категорий:', e)
+					showNotification('Ошибка сохранения категорий', true)
+				}
+			}
+
+			// Экспорт всех данных в файл
+			function exportData() {
+				try {
+					const exportData = {
+						transactions: transactions,
+						categoryHistory: categoryHistory,
+						exportDate: new Date().toISOString(),
+						version: '1.0'
+					}
+
+					const dataStr = JSON.stringify(exportData, null, 2)
+					const dataBlob = new Blob([dataStr], { type: 'application/json' })
+
+					// Создаем ссылку для скачивания
+					const downloadLink = document.createElement('a')
+					downloadLink.href = URL.createObjectURL(dataBlob)
+					downloadLink.download = `budget_data_${new Date().toISOString().split('T')[0]}.json`
+					downloadLink.click()
+
+					showNotification('Данные успешно экспортированы', false)
+				} catch (e) {
+					console.error('Ошибка экспорта данных:', e)
+					showNotification('Ошибка экспорта данных', true)
+				}
+			}
+
+			// Импорт данных из файла
+			function importData(file) {
+				const reader = new FileReader()
+
+				reader.onload = function (e) {
+					try {
+						const importedData = JSON.parse(e.target.result)
+
+						// Проверяем структуру данных
+						if (!importedData.transactions || !importedData.categoryHistory) {
+							throw new Error('Некорректный формат файла')
+						}
+
+						// Запрашиваем подтверждение
+						if (
+							confirm(
+								'Вы уверены, что хотите импортировать данные? Текущие данные будут перезаписаны.'
+							)
+						) {
+							transactions = importedData.transactions
+							categoryHistory = importedData.categoryHistory
+
+							// Сохраняем в localStorage
+							saveTransactions()
+							saveCategories()
+
+							// Обновляем интерфейс
+							generateCalendar(
+								currentDate.getFullYear(),
+								currentDate.getMonth()
+							)
+							updateChart(currentChartType)
+							updateTransactionsList()
+							updateCategoryHistory()
+
+							showNotification('Данные успешно импортированы', false)
+						}
+					} catch (e) {
+						console.error('Ошибка импорта данных:', e)
+						showNotification(
+							'Ошибка импорта данных: некорректный формат файла',
+							true
+						)
+					}
+				}
+
+				reader.readAsText(file)
+			}
+
+			// Очистка всех данных
+			function clearAllData() {
+				if (
+					confirm(
+						'Вы уверены, что хотите удалить все данные? Это действие нельзя отменить.'
+					)
+				) {
+					try {
+						localStorage.removeItem('budgetTransactions')
+						localStorage.removeItem('budgetCategories')
+
+						// Сбрасываем данные в памяти
+						transactions = {}
+						categoryHistory = {
+							income: [
+								'Зарплата',
+								'Фриланс',
+								'Инвестиции',
+								'Подарок',
+								'Возврат долга'
+							],
+							expense: [
+								'Продукты',
+								'Транспорт',
+								'Кафе',
+								'Развлечения',
+								'Одежда',
+								'Жилье',
+								'Здоровье'
+							]
+						}
+
+						// Сохраняем начальные данные
+						saveTransactions()
+						saveCategories()
+
+						// Обновляем интерфейс
+						generateCalendar(currentDate.getFullYear(), currentDate.getMonth())
+						updateChart(currentChartType)
+						updateTransactionsList()
+						updateCategoryHistory()
+
+						showNotification('Все данные успешно очищены', false)
+					} catch (e) {
+						console.error('Ошибка очистки данных:', e)
+						showNotification('Ошибка очистки данных', true)
+					}
+				}
+			}
+
+			// Добавление новой категории в историю
+			function addCategoryToHistory(category, type) {
+				if (!categoryHistory[type].includes(category)) {
+					categoryHistory[type].push(category)
+					saveCategories()
+					updateCategoryHistory()
+				}
+			}
+
+			// Обновление отображения истории категорий
+			function updateCategoryHistory() {
+				const categoryTags = document.getElementById('category-tags')
+
+				// Очищаем текущие теги
+				categoryTags.innerHTML = ''
+
+				// Добавляем теги для доходов
+				categoryHistory.income.forEach(category => {
+					const tag = document.createElement('button')
+					tag.type = 'button'
+					tag.className = 'category-tag income-tag'
+					tag.textContent = category
+					tag.addEventListener('click', () => {
+						document.getElementById('category').value = category
+					})
+					categoryTags.appendChild(tag)
+				})
+
+				// Добавляем теги для расходов
+				categoryHistory.expense.forEach(category => {
+					const tag = document.createElement('button')
+					tag.type = 'button'
+					tag.className = 'category-tag expense-tag'
+					tag.textContent = category
+					tag.addEventListener('click', () => {
+						document.getElementById('category').value = category
+					})
+					categoryTags.appendChild(tag)
+				})
+			}
+
+			// Генерация календаря на месяц
+			function generateCalendar(year, month) {
+				const calendarEl = document.getElementById('calendar')
+				calendarEl.innerHTML = ''
+
+				// Заголовки дней недели
+				const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+				dayNames.forEach(day => {
+					const dayEl = document.createElement('div')
+					dayEl.className = 'calendar-day-name'
+					dayEl.textContent = day
+					calendarEl.appendChild(dayEl)
+				})
+
+				// Первый день месяца
+				const firstDay = new Date(year, month, 1)
+				// Последний день месяца
+				const lastDay = new Date(year, month + 1, 0)
+				// День недели первого дня месяца (0 - воскресенье, 1 - понедельник и т.д.)
+				let firstDayIndex = firstDay.getDay()
+				// Преобразуем воскресенье (0) в 6 для корректного отображения
+				firstDayIndex = firstDayIndex === 0 ? 6 : firstDayIndex - 1
+
+				// Пустые ячейки перед первым днем месяца
+				for (let i = 0; i < firstDayIndex; i++) {
+					const emptyDay = document.createElement('div')
+					emptyDay.className = 'calendar-day empty'
+					calendarEl.appendChild(emptyDay)
+				}
+
+				// Дни месяца
+				for (let day = 1; day <= lastDay.getDate(); day++) {
+					const date = new Date(year, month, day)
+					const dateString = formatDate(date)
+					const dayEl = document.createElement('div')
+					dayEl.className = 'calendar-day'
+
+					// Проверяем, есть ли данные для этого дня
+					const hasTransactions =
+						transactions[dateString] && transactions[dateString].length > 0
+					if (hasTransactions) {
+						dayEl.classList.add('has-data')
+					}
+
+					// Проверяем, выбран ли этот день
+					if (date.toDateString() === selectedDate.toDateString()) {
+						dayEl.classList.add('selected')
+					}
+
+					dayEl.innerHTML = `<div class="day-number">${day}</div>`
+
+					dayEl.addEventListener('click', () => {
+						selectedDate = date
+						updateSelectedDate()
+						generateCalendar(year, month)
+						updateChart()
+						updateTransactionsList()
+					})
+
+					calendarEl.appendChild(dayEl)
+				}
+
+				// Обновляем заголовок месяца
+				const monthNames = [
+					'Январь',
+					'Февраль',
+					'Март',
+					'Апрель',
+					'Май',
+					'Июнь',
+					'Июль',
+					'Август',
+					'Сентябрь',
+					'Октябрь',
+					'Ноябрь',
+					'Декабрь'
+				]
+				document.getElementById('current-month').textContent =
+					`${monthNames[month]} ${year}`
+			}
+
+			// Форматирование даты в строку YYYY-MM-DD
+			function formatDate(date) {
+				const year = date.getFullYear()
+				const month = String(date.getMonth() + 1).padStart(2, '0')
+				const day = String(date.getDate()).padStart(2, '0')
+				return `${year}-${month}-${day}`
+			}
+
+			// Обновление информации о выбранной дате
+			function updateSelectedDate() {
+				const options = { day: 'numeric', month: 'long', year: 'numeric' }
+				const formattedDate = selectedDate.toLocaleDateString('ru-RU', options)
+				document.getElementById('selected-date').textContent =
+					`Выбрана дата: ${formattedDate}`
+			}
+
+			// Обновление круговой диаграммы
+			function updateChart(chartType = 'all') {
+				currentChartType = chartType
+				const dateString = formatDate(selectedDate)
+				const dayTransactions = transactions[dateString] || []
+
+				// Фильтрация транзакций
+				let filteredTransactions = dayTransactions
+				if (chartType === 'expense') {
+					filteredTransactions = dayTransactions.filter(
+						t => t.type === 'expense'
+					)
+				} else if (chartType === 'income') {
+					filteredTransactions = dayTransactions.filter(
+						t => t.type === 'income'
+					)
+				}
+
+				// Подготовка данных для диаграммы
+				const categories = {}
+				const categoryTypes = {} // Храним тип категории (income/expense)
+
+				filteredTransactions.forEach(transaction => {
+					if (!categories[transaction.category]) {
+						categories[transaction.category] = 0
+						categoryTypes[transaction.category] = transaction.type
+					}
+					categories[transaction.category] += transaction.amount
+				})
+
+				const labels = Object.keys(categories)
+				const data = Object.values(categories)
+
+				// Цвета для диаграммы - доходы зеленые, расходы красные
+				const backgroundColors = labels.map(label => {
+					return categoryTypes[label] === 'income' ? '#2ecc71' : '#e74c3c'
+				})
+
+				const ctx = document.getElementById('budgetChart')
+
+				// Уничтожаем предыдущую диаграмму, если она существует
+				if (budgetChart) {
+					budgetChart.destroy()
+				}
+
+				// Если нет данных, показываем сообщение
+				if (labels.length === 0) {
+					ctx.style.display = 'none'
+					document.querySelector('.chart-container').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-chart-pie"></i>
+                        <p>Нет данных для выбранной даты</p>
+                    </div>
+                `
+					updateTotals(dayTransactions)
+					return
+				}
+
+				// Восстанавливаем canvas, если его нет
+				if (!ctx) {
+					document.querySelector('.chart-container').innerHTML =
+						'<canvas id="budgetChart"></canvas>'
+				} else {
+					ctx.style.display = 'block'
+				}
+
+				// Создаем новую диаграмму
+				const chartCtx = document.getElementById('budgetChart').getContext('2d')
+				budgetChart = new Chart(chartCtx, {
+					type: 'pie',
+					data: {
+						labels: labels,
+						datasets: [
+							{
+								data: data,
+								backgroundColor: backgroundColors.slice(0, labels.length),
+								borderWidth: 2,
+								borderColor: '#fff'
+							}
+						]
+					},
+					options: {
+						responsive: true,
+						maintainAspectRatio: false,
+						plugins: {
+							legend: {
+								position: 'right',
+								labels: {
+									padding: 15,
+									usePointStyle: true,
+									pointStyle: 'circle',
+									font: {
+										size: 12
+									}
+								}
+							},
+							tooltip: {
+								callbacks: {
+									label: function (context) {
+										const label = context.label || ''
+										const value = context.raw || 0
+										const total = context.dataset.data.reduce(
+											(a, b) => a + b,
+											0
+										)
+										const percentage = Math.round((value / total) * 100)
+										return `${label}: ${value.toLocaleString('ru-RU')} руб. (${percentage}%)`
+									}
+								}
+							}
+						}
+					}
+				})
+
+				updateTotals(dayTransactions)
+			}
+
+			// Обновление списка транзакций
+			function updateTransactionsList() {
+				const dateString = formatDate(selectedDate)
+				const dayTransactions = transactions[dateString] || []
+				const transactionsList = document.getElementById('transactions-list')
+
+				if (dayTransactions.length === 0) {
+					transactionsList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-receipt"></i>
+                        <p>Нет транзакций за этот день</p>
+                    </div>
+                `
+					return
+				}
+
+				transactionsList.innerHTML = ''
+
+				// Сортируем транзакции по времени добавления (последние сначала)
+				const sortedTransactions = [...dayTransactions].reverse()
+
+				sortedTransactions.forEach(transaction => {
+					const transactionEl = document.createElement('div')
+					transactionEl.className = `transaction-item ${transaction.type}`
+
+					transactionEl.innerHTML = `
+                    <div class="transaction-info">
+                        <div class="transaction-category">${transaction.category}</div>
+                        <div class="transaction-description">${transaction.description}</div>
+                    </div>
+                    <div class="transaction-amount ${transaction.type}">
+                        ${transaction.type === 'income' ? '+' : '-'}${transaction.amount.toLocaleString('ru-RU')} руб.
+                    </div>
+                `
+
+					transactionsList.appendChild(transactionEl)
+				})
+			}
+
+			// Обновление общей информации о доходах и расходах
+			function updateTotals(dayTransactions) {
+				const incomeTotal = dayTransactions
+					.filter(t => t.type === 'income')
+					.reduce((sum, t) => sum + t.amount, 0)
+
+				const expenseTotal = dayTransactions
+					.filter(t => t.type === 'expense')
+					.reduce((sum, t) => sum + t.amount, 0)
+
+				document.getElementById('total-income').textContent =
+					`${incomeTotal.toLocaleString('ru-RU')} руб.`
+				document.getElementById('total-expense').textContent =
+					`${expenseTotal.toLocaleString('ru-RU')} руб.`
+			}
+
+			// Добавление новой транзакции
+			function addTransaction(type) {
+				const categoryInput = document.getElementById('category')
+				const category = categoryInput.value.trim()
+				const amountInput = document.getElementById('amount')
+				const amount = parseInt(amountInput.value)
+				const descriptionInput = document.getElementById('description')
+				const description = descriptionInput.value.trim() || 'Без описания'
+
+				// Валидация
+				if (!category) {
+					showNotification('Пожалуйста, введите категорию', true)
+					categoryInput.focus()
+					return
+				}
+
+				if (!amount || amount <= 0 || isNaN(amount)) {
+					showNotification('Пожалуйста, введите корректную сумму', true)
+					amountInput.focus()
+					return
+				}
+
+				const dateString = formatDate(selectedDate)
+
+				if (!transactions[dateString]) {
+					transactions[dateString] = []
+				}
+
+				// Добавляем транзакцию
+				transactions[dateString].push({
+					type: type,
+					category: category,
+					amount: amount,
+					description: description,
+					timestamp: new Date().getTime()
+				})
+
+				// Добавляем категорию в историю
+				addCategoryToHistory(category, type)
+
+				// Сохраняем и обновляем интерфейс
+				saveTransactions()
+				generateCalendar(currentDate.getFullYear(), currentDate.getMonth())
+				updateChart(currentChartType)
+				updateTransactionsList()
+
+				// Показываем уведомление об успехе
+				const typeText = type === 'income' ? 'доход' : 'расход'
+				showNotification(`${typeText} "${category}" на ${amount} руб. добавлен`)
+
+				// Очистка формы
+				amountInput.value = ''
+				descriptionInput.value = ''
+				categoryInput.value = ''
+				categoryInput.focus()
+			}
+
+			// Инициализация при загрузке страницы
+			document.addEventListener('DOMContentLoaded', function () {
+				initData()
+
+				// Обновление истории категорий
+				updateCategoryHistory()
+
+				// Генерация календаря на текущий месяц
+				generateCalendar(currentDate.getFullYear(), currentDate.getMonth())
+
+				// Установка выбранной даты на сегодня
+				selectedDate = new Date()
+				updateSelectedDate()
+
+				// Обновление диаграммы и списка транзакций
+				updateChart()
+				updateTransactionsList()
+
+				// Обработчики событий для кнопок навигации по месяцам
+				document
+					.getElementById('prev-month')
+					.addEventListener('click', function () {
+						currentDate.setMonth(currentDate.getMonth() - 1)
+						generateCalendar(currentDate.getFullYear(), currentDate.getMonth())
+					})
+
+				document
+					.getElementById('next-month')
+					.addEventListener('click', function () {
+						currentDate.setMonth(currentDate.getMonth() + 1)
+						generateCalendar(currentDate.getFullYear(), currentDate.getMonth())
+					})
+
+				// Обработчики для добавления доходов и расходов
+				document
+					.getElementById('add-income')
+					.addEventListener('click', function () {
+						addTransaction('income')
+					})
+
+				document
+					.getElementById('add-expense')
+					.addEventListener('click', function () {
+						addTransaction('expense')
+					})
+
+				// Обработчики для фильтров диаграммы
+				document.querySelectorAll('.chart-filter-btn').forEach(btn => {
+					btn.addEventListener('click', function () {
+						document
+							.querySelectorAll('.chart-filter-btn')
+							.forEach(b => b.classList.remove('active'))
+						this.classList.add('active')
+						const chartType = this.getAttribute('data-chart-type')
+						updateChart(chartType)
+					})
+				})
+
+				// Обработка нажатия Enter в поле категории
+				document
+					.getElementById('category')
+					.addEventListener('keydown', function (e) {
+						if (e.key === 'Enter') {
+							e.preventDefault()
+							document.getElementById('amount').focus()
+						}
+					})
+
+				// Обработка нажатия Enter в поле суммы
+				document
+					.getElementById('amount')
+					.addEventListener('keydown', function (e) {
+						if (e.key === 'Enter') {
+							e.preventDefault()
+							document.getElementById('description').focus()
+						}
+					})
+
+				// Обработка нажатия Enter в поле описания
+				document
+					.getElementById('description')
+					.addEventListener('keydown', function (e) {
+						if (e.key === 'Enter') {
+							e.preventDefault()
+							// По умолчанию добавляем как расход
+							addTransaction('expense')
+						}
+					})
+
+				// Обработчик для кнопки проверки данных
+				document
+					.getElementById('fix-transactions-btn')
+					.addEventListener('click', function () {
+						validateAndFixTransactions()
+						// Обновляем интерфейс после исправлений
+						generateCalendar(currentDate.getFullYear(), currentDate.getMonth())
+						updateChart(currentChartType)
+						updateTransactionsList()
+						showNotification('Проверка данных завершена', false)
+					})
+
+				// Обработчик для кнопки экспорта данных
+				document
+					.getElementById('export-data-btn')
+					.addEventListener('click', function () {
+						exportData()
+					})
+
+				// Обработчик для кнопки импорта данных
+				document
+					.getElementById('import-data-btn')
+					.addEventListener('click', function () {
+						// Создаем скрытый input для выбора файла
+						const fileInput = document.createElement('input')
+						fileInput.type = 'file'
+						fileInput.accept = '.json,application/json'
+						fileInput.style.display = 'none'
+
+						fileInput.addEventListener('change', function (e) {
+							if (e.target.files && e.target.files[0]) {
+								importData(e.target.files[0])
+							}
+							// Удаляем input после использования
+							document.body.removeChild(fileInput)
+						})
+
+						document.body.appendChild(fileInput)
+						fileInput.click()
+					})
+
+				// Обработчик для кнопки очистки данных
+				document
+					.getElementById('clear-data-btn')
+					.addEventListener('click', function () {
+						clearAllData()
+					})
+			})
+		</script>
+	</body>
+</html>
